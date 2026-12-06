@@ -96,8 +96,8 @@ function switchTo(sec) {
     const old = C.fish, nf = fish.find(f => f.sec === sec);
     if (old) { old.target = null; old.flee = 1; old.fleeFrom = { x: C.bob.x, y: C.bob.y }; }
     nf.target = C.bob; nf.flee = 0; C.fish = nf;
-    pin.style.opacity = 0; setTimeout(() => { fillPage(sec); page.scrollTop = 0; pin.style.opacity = ''; setHash(sec.id); }, 220);
-    sfx.plink(.08, 520);
+    washWave(() => { fillPage(sec); page.scrollTop = 0; setHash(sec.id); });
+    sfx.whoosh();
   } else castTo(fish.find(f => f.sec === sec));
 }
 let hashSet = '';

@@ -110,3 +110,6 @@ body.busy .hero{opacity:0;transform:translate(-50%,14px)}
 .next:hover span{color:var(--ac)}
 .note{font-size:13px;color:var(--soft);margin:0}
 @media (max-width:640px){.cols{grid-template-columns:minmax(0,1fr)}.tl li{grid-template-columns:minmax(0,1fr)}.posts li{grid-template-columns:minmax(0,1fr)}}
+
+/* ================= Wave transition between section pages ================= */
+#wave{position:fixed;inset:0;width:100%;height:100%;z-index:40;pointer-events:none;display:none}
