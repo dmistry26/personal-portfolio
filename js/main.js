@@ -21,7 +21,7 @@ let rzT = 0;
 addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(resize, 160); });
 
 /* ---------------- frame ---------------- */
-let textK = 0, last = performance.now(), acc = 0, fade = 0, dripT = 1.2, leafT = 6;
+let textK = 0, last = performance.now(), acc = 0, fade = 0, dripT = 1.2, leafT = 6, pondPaused = false;
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; tNow += dt; fade = Math.min(1, fade + dt / 1.8);
   acc += dt; let steps = 0; while (acc > 1 / 60 && steps < 3) { simStep(); acc -= 1 / 60; steps++; } if (steps === 3) acc = 0; if (steps) simEncode();
@@ -53,7 +53,10 @@ function frame(now) {
     if ((reveal.dir > 0 && reveal.t >= 1) || (reveal.dir < 0 && reveal.t <= 0)) { const d = reveal.done; reveal.dir = 0; reveal.done = null; if (d) d(); }
   }
   const ink = reveal.t > .5; if (ink !== document.body.classList.contains('paged')) document.body.classList.toggle('paged', ink);
-  // the pond keeps moving behind open pages; the page tint (drawReveal) darkens it
+  // pause the pond behind open pages: draw one last full frame under the dark tint, then stop drawing until the page closes
+  const covered = reveal.t >= 1 && !reveal.dir && page.classList.contains('open');
+  if (covered && pondPaused) { requestAnimationFrame(frame); return; }
+  pondPaused = covered;
   if (ring.on) { ring.t += dt; ring.r = ring.t * Math.max(W, H) * .75; ring.a = ring.amp * Math.pow(1 - clamp(ring.t / 1.8, 0, 1), 2); if (ring.t > 1.8) { ring.on = false; ring.a = 0; } }
 
   // fish layer + shadow layer
