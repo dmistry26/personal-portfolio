@@ -53,8 +53,7 @@ function frame(now) {
     if ((reveal.dir > 0 && reveal.t >= 1) || (reveal.dir < 0 && reveal.t <= 0)) { const d = reveal.done; reveal.dir = 0; reveal.done = null; if (d) d(); }
   }
   const ink = reveal.t > .5; if (ink !== document.body.classList.contains('paged')) document.body.classList.toggle('paged', ink);
-  const covered = reveal.t >= 1 && !reveal.dir && page.classList.contains('open');
-  if (covered) { requestAnimationFrame(frame); return; }
+  // the pond keeps moving behind open pages; the page tint (drawReveal) darkens it
   if (ring.on) { ring.t += dt; ring.r = ring.t * Math.max(W, H) * .75; ring.a = ring.amp * Math.pow(1 - clamp(ring.t / 1.8, 0, 1), 2); if (ring.t > 1.8) { ring.on = false; ring.a = 0; } }
 
   // fish layer + shadow layer

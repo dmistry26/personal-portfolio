@@ -60,9 +60,10 @@ function previewKoi(sec) {
   };
   setup(); draw(last);
 }
+const PAGE_TINT = 'rgba(3,20,24,.76)'; // how dark the pond looks behind section pages
 const reveal = { t: 0, dir: 0, x: 0, y: 0, col: '#eef5f2', done: null };
 let closing = false;
-function runReveal(dir, x, y, done) { reveal.dir = dir; reveal.x = x; reveal.y = y; reveal.done = done; reveal.col = getComputedStyle(page).backgroundColor || '#eef5f2'; }
+function runReveal(dir, x, y, done) { reveal.dir = dir; reveal.x = x; reveal.y = y; reveal.done = done; reveal.col = PAGE_TINT; }
 function drawReveal(c) {
   if (reveal.t <= 0) return;
   c.fillStyle = reveal.col;
