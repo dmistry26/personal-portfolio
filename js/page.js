@@ -19,16 +19,30 @@ function fillPage(sec) {
   $('#next').append(sm, nsp); $('#next').dataset.id = nx.id;
   requestAnimationFrame(() => previewKoi(sec));
 }
+// The koi at the top of each section page swims in place while the page is open.
+let koiAnim = 0;
 function previewKoi(sec) {
-  const cv = $('#pKoi'), w = cv.clientWidth || 320, h = cv.clientHeight || 140, d = Math.min(devicePixelRatio || 1, 2);
-  cv.width = w * d; cv.height = h * d; const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h);
-  const src = fish.find(f => f.sec === sec), len = Math.min(w * .6, h * 1.25, 230);
-  const f = makeKoi(sec, src.idx, len, 0, 0, 0, mulberry(3), src.pat);
-  const x0 = w / 2 + len * .62;
-  for (let i = 0; i < f.N; i++) { f.pts[i].x = x0 - i * f.seg; f.pts[i].y = h * .5 + Math.sin(i * .32 - .6) * len * .06; }
-  f.ph = 1.4; f.spd = f.base; f.depth = 0;
-  c.save(); c.translate(6, 10); c.globalAlpha = .18; c.filter = 'blur(6px)'; geom(f); bodyPath(c, f); c.fillStyle = '#0b3036'; c.fill(); c.restore();
-  drawKoi(c, f);
+  const cv = $('#pKoi'), src = fish.find(f => f.sec === sec), token = ++koiAnim;
+  let f = null, w = 0, h = 0, d = 1, len = 0, x0 = 0, t = 0, last = performance.now();
+  const setup = () => {
+    w = cv.clientWidth || 320; h = cv.clientHeight || 140; d = Math.min(devicePixelRatio || 1, 2);
+    cv.width = w * d; cv.height = h * d;
+    len = Math.min(w * .6, h * 1.25, 230);
+    f = makeKoi(sec, src.idx, len, 0, 0, 0, mulberry(3), src.pat);
+    f.ph = 1.4; f.spd = f.base; f.depth = 0; x0 = w / 2 + len * .62;
+  };
+  const draw = now => {
+    if (token !== koiAnim) return; // a newer page took over
+    if ((cv.clientWidth || 320) !== w || (cv.clientHeight || 140) !== h) setup();
+    const dt = Math.min(.05, Math.max(0, now - last) / 1000); last = now; t += dt;
+    for (let i = 0; i < f.N; i++) { f.pts[i].x = x0 - i * f.seg; f.pts[i].y = h * .5 + Math.sin(i * .32 - .6 + t * .9) * len * .06; }
+    f.ph += dt * 3.2; // tail beat, same pace as the koi in the pond
+    const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h);
+    c.save(); c.translate(6, 10); c.globalAlpha = .18; c.filter = 'blur(6px)'; geom(f); bodyPath(c, f); c.fillStyle = '#0b3036'; c.fill(); c.restore();
+    drawKoi(c, f);
+    if (pageOpen && !reduced) requestAnimationFrame(draw);
+  };
+  setup(); draw(last);
 }
 const reveal = { t: 0, dir: 0, x: 0, y: 0, col: '#eef5f2', done: null };
 let closing = false;
