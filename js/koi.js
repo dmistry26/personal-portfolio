@@ -129,7 +129,19 @@ function drawKoi(c, f) {
   bodyPath(c, f); c.lineWidth = f.w * .34; c.strokeStyle = 'rgba(8,40,48,.13)'; c.stroke(); c.lineWidth = f.w * .13; c.stroke();
   if (f.depth > .05) { c.fillStyle = `rgba(110,180,185,${f.depth * .12})`; c.fill(); }
   c.restore();
-  for (const sd of [1, -1]) { const q = pointAt(f, .06, .62 * sd), r = f.w * .05; c.fillStyle = '#16191a'; c.beginPath(); c.arc(q.x, q.y, r, 0, TAU); c.fill(); c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.arc(q.x - r * .3, q.y - r * .3, r * .35, 0, TAU); c.fill(); }
+  for (const sd of [1, -1]) {
+    const q = pointAt(f, .06, .62 * sd), qx = q.x, qy = q.y;
+    if (f.look) { // bigger eyes whose pupils follow a point (the koi on the section pages)
+      const R = f.w * .11, pr = f.w * .055, dx = f.look.x - qx, dy = f.look.y - qy, dd = Math.hypot(dx, dy) || 1, m = (R - pr) * .9 * Math.min(1, dd / (f.w * 1.5));
+      c.fillStyle = '#f6f2e9'; c.beginPath(); c.arc(qx, qy, R, 0, TAU); c.fill();
+      c.strokeStyle = 'rgba(20,24,26,.35)'; c.lineWidth = Math.max(.6, f.w * .012); c.stroke();
+      const ex = qx + dx / dd * m, ey = qy + dy / dd * m;
+      c.fillStyle = '#16191a'; c.beginPath(); c.arc(ex, ey, pr, 0, TAU); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.8)'; c.beginPath(); c.arc(ex - pr * .35, ey - pr * .35, pr * .32, 0, TAU); c.fill();
+    } else {
+      const r = f.w * .05; c.fillStyle = '#16191a'; c.beginPath(); c.arc(qx, qy, r, 0, TAU); c.fill(); c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.arc(qx - r * .3, qy - r * .3, r * .35, 0, TAU); c.fill();
+    }
+  }
   c.restore();
 }
 let fish = [];

@@ -43,6 +43,22 @@ const sfx = {
     h.g.gain.setTargetAtTime(.012 + level * .03, t, .25); h.o1.frequency.setTargetAtTime(110 + level * 90, t, .3); h.o2.frequency.setTargetAtTime(116 + level * 95, t, .3); h.lp.frequency.setTargetAtTime(450 + level * 700, t, .3);
   },
   splash(v) { this.noise(.4 * v, 1900, .5, 'lowpass', 260); this.plink(.1 * v, 300); },
+  // a wave washing across, panned left to right with the picture: a swell of surf, foam fizz, and a few bubbles
+  wash() {
+    if (!A.on) return; const c = A.ctx, t = c.currentTime, D = 1.3;
+    const pan = c.createStereoPanner ? c.createStereoPanner() : null, out = pan || A.master;
+    if (pan) { pan.pan.setValueAtTime(-.8, t); pan.pan.linearRampToValueAtTime(.8, t + D); pan.connect(A.master); }
+    const layer = (type, f0, fPeak, f1, peak, start) => {
+      const s = c.createBufferSource(), bf = c.createBiquadFilter(), g = c.createGain();
+      s.buffer = A.white; s.loop = true; bf.type = type; bf.Q.value = .7;
+      bf.frequency.setValueAtTime(f0, t); bf.frequency.exponentialRampToValueAtTime(fPeak, t + D * .45); bf.frequency.exponentialRampToValueAtTime(f1, t + D);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + D * .42); g.gain.exponentialRampToValueAtTime(.0001, t + D);
+      s.connect(bf); bf.connect(g); g.connect(out); s.start(t + start); s.stop(t + D + .05);
+    };
+    layer('lowpass', 260, 1700, 300, .5, 0);       // the body of the surf
+    layer('highpass', 2600, 4200, 3000, .09, .08); // foam fizz on the front edge
+    for (let i = 0; i < 6; i++) setTimeout(() => this.plink(.025 + Math.random() * .02, 450 + Math.random() * 700), 380 + i * 120 + Math.random() * 80);
+  },
   reel() { if (!A.on) return; for (let i = 0; i < 14; i++) setTimeout(() => this.noise(.05, 3200, .025, 'highpass'), i * 55); }
 };
 const listen = $('#listen');

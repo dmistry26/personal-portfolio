@@ -19,24 +19,40 @@ function fillPage(sec) {
   $('#next').append(sm, nsp); $('#next').dataset.id = nx.id;
   requestAnimationFrame(() => previewKoi(sec));
 }
-// The koi at the top of each section page swims in place while the page is open.
+// The koi at the top of each section page swims like a real fish holding its place in a gentle current:
+// the head wanders, the body follows the head's path, the tail beats, and the eyes follow your cursor.
 let koiAnim = 0;
 function previewKoi(sec) {
   const cv = $('#pKoi'), src = fish.find(f => f.sec === sec), token = ++koiAnim;
-  let f = null, w = 0, h = 0, d = 1, len = 0, x0 = 0, t = 0, last = performance.now();
+  let f = null, w = 0, h = 0, d = 1, len = 0, hx0 = 0, t = Math.random() * 20, last = performance.now(), px = 0;
   const setup = () => {
     w = cv.clientWidth || 320; h = cv.clientHeight || 140; d = Math.min(devicePixelRatio || 1, 2);
     cv.width = w * d; cv.height = h * d;
-    len = Math.min(w * .6, h * 1.25, 230);
+    len = Math.min(w * .55, h * 1.15, 220);
     f = makeKoi(sec, src.idx, len, 0, 0, 0, mulberry(3), src.pat);
-    f.ph = 1.4; f.spd = f.base; f.depth = 0; x0 = w / 2 + len * .62;
+    f.ph = 1.4; f.spd = f.base; f.depth = 0; hx0 = w / 2 + len * .5;
+    for (let i = 0; i < f.N; i++) { f.pts[i].x = hx0 - i * f.seg; f.pts[i].y = h / 2; }
+    px = hx0;
   };
   const draw = now => {
     if (token !== koiAnim) return; // a newer page took over
     if ((cv.clientWidth || 320) !== w || (cv.clientHeight || 140) !== h) setup();
     const dt = Math.min(.05, Math.max(0, now - last) / 1000); last = now; t += dt;
-    for (let i = 0; i < f.N; i++) { f.pts[i].x = x0 - i * f.seg; f.pts[i].y = h * .5 + Math.sin(i * .32 - .6 + t * .9) * len * .06; }
-    f.ph += dt * 3.2; // tail beat, same pace as the koi in the pond
+    const r = cv.getBoundingClientRect(), mx = look.x - r.left, my = look.y - r.top, cursor = look.x > -900;
+    // where the head wants to be: a slow wander, nudged a little toward the cursor's height
+    const lean = cursor ? clamp((my - h / 2) * .12, -h * .1, h * .1) : 0;
+    const hx = hx0 + Math.sin(t * .31) * len * .1 + Math.sin(t * .83) * len * .035;
+    const hy = h / 2 + Math.sin(t * .9) * h * .13 + Math.sin(t * .37 + 1) * h * .07 + lean;
+    const head = f.pts[0]; head.x = hx; head.y = lerp(head.y, hy, Math.min(1, dt * 4));
+    // the water flows past, so the body trails behind along the path the head took
+    const flow = len * .9;
+    for (let i = 1; i < f.N; i++) f.pts[i].x -= flow * dt;
+    for (let i = 1; i < f.N; i++) { const a = f.pts[i - 1], p = f.pts[i], dx = p.x - a.x, dy = p.y - a.y, dd = Math.hypot(dx, dy) || 1; p.x = a.x + dx / dd * f.seg; p.y = a.y + dy / dd * f.seg; }
+    // swim harder when surging forward, ease off when drifting back
+    const vx = dt > 0 ? (hx - px) / dt : 0; px = hx;
+    f.spd = f.base * clamp((flow + vx) / flow, .6, 1.6);
+    f.ph += dt * (1.4 + f.spd / f.len * 8);
+    f.look = cursor ? { x: mx, y: my } : { x: head.x + len, y: head.y };
     const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h);
     c.save(); c.translate(6, 10); c.globalAlpha = .18; c.filter = 'blur(6px)'; geom(f); bodyPath(c, f); c.fillStyle = '#0b3036'; c.fill(); c.restore();
     drawKoi(c, f);
@@ -97,7 +113,7 @@ function switchTo(sec) {
     if (old) { old.target = null; old.flee = 1; old.fleeFrom = { x: C.bob.x, y: C.bob.y }; }
     nf.target = C.bob; nf.flee = 0; C.fish = nf;
     washWave(() => { fillPage(sec); page.scrollTop = 0; setHash(sec.id); });
-    sfx.whoosh();
+    sfx.wash();
   } else castTo(fish.find(f => f.sec === sec));
 }
 let hashSet = '';
